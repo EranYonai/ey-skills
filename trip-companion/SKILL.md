@@ -15,7 +15,7 @@ What the travellers get, on a bottom bar of six views:
 |---|---|
 | **Today** | Countdown before the trip; during it, today's plan, the next flight or check-in with a live countdown, tonight's stay. Any day can be peeked at. Afterwards, a keepsake summary. |
 | **Journey** | The whole trip as one long scroll. Each chapter opens on an illustrated scene that moves as it scrolls through the screen; planes and boats travel along route maps. |
-| **Wallet** | Every flight, transfer and stay as a card. Booking numbers copy on tap; tickets and vouchers open inside the page and pinch to zoom. |
+| **Wallet** | Papers (arrival forms, visas, insurance), then every flight, transfer and stay as a card. Booking numbers copy on tap; tickets, boarding passes and vouchers open inside the page and pinch to zoom. |
 | **Lists** | To-dos, packing, places wishlist, shopping. Shared live between the travellers' phones. |
 | **Notes** | Sealed notes: write to another traveller, pick the day it opens. Letters can also be written into the page before the trip. |
 | **Handy** | Taxi cards in the local script to show a driver, phrases, a money converter, contacts, tips. |
@@ -69,7 +69,10 @@ previews/                one picture per theme and a few of the page, to show th
 8. **Hand over the secrets.** Give `SECRETS.md` only to the person who asked for the page, never in a chat the
    other travellers read. Mention that Artifact comments work on the page too, for asking you for changes.
 9. **Later changes.** Edit the trip file, rebuild, republish to the same Artifact. Changing the starting lists
-   after phones have opened the page needs a seed patch: `references/collaboration.md`.
+   after phones have opened the page needs a seed patch or a careful live edit: `references/collaboration.md`.
+10. **Stay with them during the trip.** Offer a reminder when each flight's check-in opens, add boarding passes
+   as they arrive, fold in new bookings and lists, and handle questions about the secrets privately. Read
+   `references/during-the-trip.md` the first time any of this comes up.
 
 ## Rules
 
@@ -93,3 +96,4 @@ previews/                one picture per theme and a few of the page, to show th
 | `references/collaboration.md` | publishing, sharing, sync problems, changing lists after launch |
 | `references/scenes-and-art.md` | picking chapter scenes, drawing new scenes or stickers, route maps |
 | `references/publishing.md` | building, testing, publishing, troubleshooting |
+| `references/during-the-trip.md` | check-in reminders, boarding passes, new bookings, merging lists, a shared map list, hints about secrets |

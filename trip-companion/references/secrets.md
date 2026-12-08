@@ -14,7 +14,7 @@ Switch each on in `SECRETS` in the trip file. All are off unless listed with `on
 | `amp` | Tap the "&" in the names 7 times within 4 seconds | Today, top panel | two or more travellers (the heading must contain "&") | `title`, `text` |
 | `hold` | Press and hold the traveller in a scene (plane, boat, scooter or train) for about a second; it honks first | Journey, one chapter scene | a `flight`, `island`, `mountain` or `hills` scene | `chapter` (which one; default the first that fits), `toast` ("Beep beep!"), `title`, `text` |
 | `mascot` | Tap the big sticker in a scene 3 times quickly | Journey, one chapter scene | a scene with a sticker (`island`, `beach`, `city`, `hills` with a sticker) | `chapter`, `title`, `text` |
-| `moon` | Only on one date: the sticker in the top panel becomes a glowing moon. Tap it: a night of rising lanterns, then the letter | Today, top panel | a `date` | `date`, `label` ("The full moon"), `wish` ("Make a wish."), `title`, `text` |
+| `moon` | Only on one date: the sticker in the top panel becomes a glowing moon. Tap it: a night of rising lanterns, then the letter | Today, top panel | a `date` | `date`, `also` (more dates, for a second chance), `label` ("The full moon"), `wish` ("Make a wish."), `title`, `text` |
 | `code` | Type a meaningful number into the money converter | Handy, money | `FX` | `value` (digits, e.g. a date as `"1106"`), `title`, `text` |
 | `phrase` | Open one phrase card full screen: it rains hearts or stars. Counts quietly, no letter | Handy, phrases | `PHRASES` | `phrase` (the English text of the card; default the last one) |
 | `flower` | Press and hold the sticker in the footer for about a second | bottom of any view | nothing | `title`, `text` |
@@ -36,6 +36,8 @@ SECRETS = dict(
   can be opened again; the second time it says "A secret, again".
 - The moon uses the destination calendar (`TRIP["tz"]`), like every date-locked thing. Pick a date that means
   something: a real full moon, a birthday, the anniversary. Check the fact (a full moon date) before you promise it.
+- Missed it? Add the dates to `also` (`also=["2027-06-12"]`) and republish. Asking for hints, and giving them
+  privately, is covered in `references/during-the-trip.md`.
 
 ## Sealed letters
 

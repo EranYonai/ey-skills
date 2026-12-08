@@ -62,6 +62,7 @@ The agent interviews you, you pick a look, and it builds and publishes a single-
 - **Secrets** — hidden surprises and sealed letters that open on their day, with a private list for whoever asked
 - **Animation** — illustrated scenes that move as you scroll, travellers on route maps, stickers that react to taps (no games)
 - **Together** — ticks, lists and sealed notes sync between the travellers' phones
+- **During the trip** — reminders when each check-in opens, boarding passes on the flight and "Next up" cards, arrival forms and insurance in the Wallet, new bookings and lists folded in as they arrive
 - A `romance` setting: hearts and love-letter wording for a couple, or stars and plain wording for family and friends
 - Built from one trip data file by a small Python script (standard library only)
 
