@@ -1064,7 +1064,7 @@ function renderWallet() {
     return '<article class="pass' + (pp.until && lockDate() > pp.until ? " is-past" : "") + '"><header><span>' + esc(pp.kind) + "</span><b>" + esc(pp.title) + "</b><span>" + esc(pp.when) + "</span></header>" +
       (pp.note ? '<div class="stub"><p class="boat-note">' + esc(pp.note) + "</p></div>" : "") +
       (pp.ids.length || pp.doc ? '<ul class="pax">' + pp.ids.map(function (r) { return "<li><b>" + esc(r.a) + "</b>" + copyBtn(r.b) + "</li>"; }).join("") +
-        (pp.doc ? "<li>" + docBtn(pp.doc, pp.kind || pp.title, pp.docLabel) + "</li>" : "") + "</ul>" : "") + "</article>";
+        (pp.doc ? "<li>" + docBtn(pp.doc, [pp.kind, pp.title].filter(Boolean).join(" \u00b7 "), pp.docLabel) + "</li>" : "") + "</ul>" : "") + "</article>";
   }).join("");
   sect("w-flights", Object.keys(D.flights).length); sect("w-boats", Object.keys(D.boats).length); sect("w-stays", Object.keys(D.hotels).length);
   $("#wallet-flights").innerHTML = Object.keys(D.flights).map(function (k) {

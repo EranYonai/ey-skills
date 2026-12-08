@@ -28,7 +28,7 @@ When a traveller checks in and sends the passes (PDF, screenshot or photo):
 4. Rebuild and republish. The pass then appears on the flight card in the Wallet and the Journey. On the
    Today "Next up" card it **replaces** the ticket, because that card is what they open at the gate.
 
-Look in all three places before you say it is done. "I don't see the boarding pass" usually means the traveller
+Look in all three places (Wallet, Journey and Today) before you say it is done. "I don't see the boarding pass" usually means the traveller
 is looking at a card you did not check.
 
 ## New bookings and changes
@@ -57,8 +57,7 @@ added and what you skipped as a duplicate.
 ## A shared map list
 
 Travellers often keep places in a shared list in a maps app. If they share the link and your environment can
-open it, read the place names, their notes and coordinates. A headless browser that records the page's network
-responses is often the only way, because such lists are drawn by script. If it cannot be opened (network
+open it, read the place names, their notes and coordinates. If it cannot be opened (network
 rules, sign-in), ask them to paste or export the names instead. Never guess at them.
 
 Add new places to the wishlist (`pick` rows, credited to whoever keeps the list) on the chapter where they

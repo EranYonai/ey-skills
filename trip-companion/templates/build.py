@@ -364,7 +364,11 @@ def build_data(T, theme, docs):
         md = day(S["moon"]["date"], "SECRETS.moon").isoformat()
         if not first <= md <= last:
             warn(f"SECRETS.moon: {md} is outside the trip; it will still work, but nobody may be looking that day")
+        need(isinstance(S["moon"].get("also", []), (list, tuple)), 'SECRETS.moon.also must be a list of dates, e.g. also=["2027-06-12"]')
         also = [day(a, "SECRETS.moon.also").isoformat() for a in S["moon"].get("also", [])]
+        for a in also:
+            if not first <= a <= last:
+                warn(f"SECRETS.moon.also: {a} is outside the trip; it will still work, but nobody may be looking that day")
         eggs["moon"] = text_of("moon"); cfg.update(moonDates=[md] + also, wish=S["moon"].get("wish", "Make a wish."), moonLabel=S["moon"].get("label", "The full moon"))
         when = f"Only on {label(md)} ({md}" + (", and again on " + ", ".join(label(a) for a in also) if also else "") + ", destination calendar)"
         sheet.append(("moon", f"{when}: the sticker in the top panel becomes a glowing moon. Tap it for the lantern night, then the letter", "Today, top panel"))
@@ -482,6 +486,11 @@ def load_docs(folder, cache, pages=None):
     """Every PDF/JPG/PNG in docs/ -> {stem: data URI, or a list of them for several pages}.
     PDFs: page 1 at 130 dpi through pdftoppm, or the first N pages when DOC_PAGES asks for them."""
     pages = {re.sub(r"\.pdf$", "", k, flags=re.I): v for k, v in (pages or {}).items()}
+    for k, v in pages.items():
+        need(v == "all" or (isinstance(v, int) and not isinstance(v, bool) and v >= 1),
+             f"DOC_PAGES[{k!r}] must be a number of pages (1 or more) or \"all\"")
+        if not (folder / f"{k}.pdf").is_file() and not (folder / f"{k}.PDF").is_file():
+            warn(f"DOC_PAGES names {k!r}, but there is no such PDF in docs/")
     out = {}
     if not folder.is_dir():
         return out
@@ -490,17 +499,23 @@ def load_docs(folder, cache, pages=None):
         if ext == ".pdf":
             cache.mkdir(parents=True, exist_ok=True)
             n = pages.get(p.stem, 1)
-            n = 20 if n == "all" else max(1, int(n))
+            n = 20 if n == "all" else min(20, n)
             prefix = cache / f"{p.stem}.p{n}"
-            done = sorted(cache.glob(f"{p.stem}.p{n}-*.jpg"), key=lambda j: int(j.stem.rsplit("-", 1)[1]))
+            rendered = lambda m: sorted((j for j in cache.iterdir() if j.name.startswith(f"{p.stem}.p{m}-") and j.suffix == ".jpg"
+                                         and j.stem.rsplit("-", 1)[1].isdigit()), key=lambda j: int(j.stem.rsplit("-", 1)[1]))
+            done = rendered(n)
             if not done or min(j.stat().st_mtime for j in done) < p.stat().st_mtime:
                 if not shutil.which("pdftoppm"):
                     warn(f"pdftoppm is not installed, so {p.name} was skipped. Install poppler-utils, or save the page as a JPG in docs/")
                     continue
-                for j in done:
-                    j.unlink()
+                for j in cache.iterdir():                     # this file's renders at any page count
+                    if j.name.startswith(f"{p.stem}.p") and j.suffix == ".jpg" and re.fullmatch(r"\d+-\d+", j.stem[len(p.stem) + 2:]):
+                        j.unlink()
                 subprocess.run(["pdftoppm", "-r", "130", "-jpeg", "-f", "1", "-l", str(n), str(p), str(prefix)], check=True)
-                done = sorted(cache.glob(f"{p.stem}.p{n}-*.jpg"), key=lambda j: int(j.stem.rsplit("-", 1)[1]))
+                done = rendered(n)
+            if not done:
+                warn(f"{p.name} could not be turned into an image, so it was skipped")
+                continue
             uris = ["data:image/jpeg;base64," + base64.b64encode(j.read_bytes()).decode() for j in done]
             out[p.stem] = uris[0] if len(uris) == 1 else uris
         elif ext in (".jpg", ".jpeg", ".png"):
@@ -556,7 +571,7 @@ def build(trip_path, theme_name=None, out_dir=None, offline=False, local_gsap=No
         | {p["bp"] for f in data["flights"].values() for p in f["pax"]} | {pp["doc"] for pp in data["papers"]}
     imgs = {k: v for k, v in docs.items() if k in used}
     for k in sorted(set(docs) - used):
-        warn(f"docs/{k} is not referenced by any flight, stay or transfer, so it is not embedded")
+        warn(f"docs/{k} is not referenced by any flight, boarding pass, stay, transfer or paper, so it is not embedded")
 
     fonts = theme["fonts"]
     if T.TRIP.get("local_font"):
