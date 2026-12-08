@@ -86,6 +86,10 @@ SEED_PATCHES = [
   starting lists.
 - Never renumber or delete an old patch.
 
+If your environment has a tool that reads and writes an Artifact's database directly, a one-off fix (ticking
+a to-do a traveller says is done, adding rows from a list they sent) can be made live instead of with a patch.
+Read the row first and write with the version you read, so a tick made in the meantime is never overwritten.
+
 Things that are not lists (times, bookings, chapter text, secrets, themes) are in the page file: edit the trip
 file, rebuild, republish to the same Artifact, and every phone sees them on next load.
 
@@ -99,7 +103,9 @@ solo trip skips the question. "Switch" in Notes changes it (useful on a shared t
 
 Artifact comments work on the published page like on any Artifact. They are the natural way for travellers to
 ask for changes ("the ferry moved to 08:10"): treat a comment as a request, change the trip file, rebuild and
-republish. Comments are visible to everyone the page is shared with, so never answer one with a secret.
+republish. Comments are visible to everyone the page is shared with, so never answer one with a secret. If a
+comment asks about the secrets, reply there only that the answer comes privately
+(`references/during-the-trip.md`).
 
 ## Troubleshooting
 

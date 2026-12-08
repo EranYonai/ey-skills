@@ -39,7 +39,9 @@ PLACES = {
 FLIGHTS = {
     "EX101": dict(airline="Example Air", num="EX 101", frm="LHR", to="ATH", frm_ap="Heathrow, Terminal 2", to_ap="Athens International",
                   date="2027-06-05", dep="08:10", arr="13:55", ref="ABC123", bag="23 kg checked + cabin bag",
-                  pax=[dict(who="Alex", ticket="000 0000000001", seat="14A"), dict(who="Sam", ticket="000 0000000002", seat="14B")]),
+                  # boarding_pass: add it once they have checked in and sent it to you
+                  pax=[dict(who="Alex", ticket="000 0000000001", seat="14A", boarding_pass="boarding-pass-ex101-alex.png"),
+                       dict(who="Sam", ticket="000 0000000002", seat="14B", boarding_pass="boarding-pass-ex101-sam.png")]),
     "EX440": dict(airline="Example Air", num="EX 440", frm="JTR", to="ATH", frm_ap="Santorini Airport", to_ap="Athens International",
                   date="2027-06-12", dep="18:30", arr="19:20", ref="DEF456", bag="23 kg checked + cabin bag",
                   pax=[dict(who="Alex", ticket="000 0000000003"), dict(who="Sam", ticket="000 0000000004")]),
@@ -175,6 +177,14 @@ PACKING = [
     ("Islands", ["Swimsuits", "Sunscreen", "Hats and sunglasses", "Sandals", "Light layer for the ferry deck"]),
     ("Tech", ["Plug adapter", "Power bank", "Chargers and cables"]),
 ]
+
+# Entry forms, visas, insurance: anything the travellers may be asked to show that is not a ticket.
+PAPERS = [
+    dict(kind="Insurance", title="Example Assist", when="Whole trip", doc="travel-insurance.pdf", doc_label="Show certificate",
+         note="Medical cover for both of you. In an emergency, call the assistance line first.",
+         ids=[("Call", "+44 20 0000 0001"), ("Policy", "EXA-0000-0000")]),
+]
+DOC_PAGES = {"travel-insurance.pdf": 2}     # PDFs show page 1 unless listed here (a number, or "all")
 
 CONTACTS = [
     ("Example Air", "+44 20 0000 0000"),

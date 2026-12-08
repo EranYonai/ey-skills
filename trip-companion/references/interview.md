@@ -60,6 +60,11 @@ Ask them to forward or upload confirmations. For each:
 - Packing list, grouped (documents, clothes, tech). Offer a sensible starting list for the destination and let
   them edit it; a packing list is a suggestion, not a fact.
 - Contacts worth having: airline, agent, insurance, local emergency number.
+- Papers to show at the border or in an emergency: arrival or entry forms, visas, the insurance certificate and
+  its policy and assistance numbers. They go in the Wallet (`PAPERS`). Ask whether anything still needs filling
+  in before they fly, and when it opens. An arrival form often opens a few days before landing, so it makes a
+  good dated to-do.
+- Would they like a reminder when each flight's online check-in opens? (`references/during-the-trip.md`)
 
 ## Round 5: handy things
 

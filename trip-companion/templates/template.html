@@ -360,7 +360,9 @@ a { color: inherit; }
 .doc-bar b { flex: 1; min-width: 0; font-family: var(--display); font-weight: 400; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-bar button { min-width: 44px; min-height: 44px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--overlay-hi) 70%, transparent); border-radius: 3px; font-weight: 600; font-size: 14px; }
 .doc-scroll { overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.doc-pages { width: 100%; }
 .doc-scroll img { display: block; width: 100%; max-width: none; height: auto; background: #fff; }
+.doc-scroll img + img { margin-top: 8px; }
 .letter { background: rgb(var(--scrim) / .88); place-items: center; overflow-y: auto; }
 .env { position: relative; width: min(300px, 80vw); aspect-ratio: 3 / 2; grid-area: 1 / 1; }
 .env-body { position: absolute; inset: 0; background: #F6E6E1; border-radius: 6px; box-shadow: 0 20px 50px rgb(0 0 0 / .4); overflow: hidden; }
@@ -438,10 +440,11 @@ footer small { font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
 </section>
 
 <section class="view" id="v-wallet" hidden>
-  <nav class="subnav" aria-label="Wallet sections"><ul><li data-for="w-flights"><a href="#" data-to="w-flights">Flights</a></li><li data-for="w-boats"><a href="#" data-to="w-boats">Transfers</a></li><li data-for="w-stays"><a href="#" data-to="w-stays">Stays</a></li></ul></nav>
+  <nav class="subnav" aria-label="Wallet sections"><ul><li data-for="w-papers"><a href="#" data-to="w-papers">Papers</a></li><li data-for="w-flights"><a href="#" data-to="w-flights">Flights</a></li><li data-for="w-boats"><a href="#" data-to="w-boats">Transfers</a></li><li data-for="w-stays"><a href="#" data-to="w-stays">Stays</a></li></ul></nav>
   <div class="wrap">
     <div class="vhead"><p class="eyebrow">For the check-in desk</p><div class="vhead-row"><h2>Wallet</h2><span id="st-wallet"></span></div>
       <p class="lead">Every ticket and voucher. Tap a booking number to copy it, or open the ticket and pinch to zoom.</p></div>
+    <section class="sec" id="w-papers"><h3>Papers</h3><div id="wallet-papers" class="items"></div></section>
     <section class="sec" id="w-flights"><h3>Flights</h3><div id="wallet-flights" class="items"></div></section>
     <section class="sec" id="w-boats"><h3>Transfers</h3><div id="wallet-boats" class="items"></div></section>
     <section class="sec" id="w-stays"><h3>Stays</h3><div id="wallet-stays" class="items"></div></section>
@@ -509,7 +512,7 @@ footer small { font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
 </div>
 <div id="doc" class="overlay docpop" hidden role="dialog" aria-modal="true" aria-labelledby="doc-title">
   <div class="doc-bar"><b id="doc-title"></b><button type="button" id="doc-out" aria-label="Zoom out">−</button><button type="button" id="doc-in" aria-label="Zoom in">+</button><button type="button" data-close>Close</button></div>
-  <div class="doc-scroll" id="doc-scroll"><img id="doc-img" alt=""></div>
+  <div class="doc-scroll" id="doc-scroll"><div id="doc-img" class="doc-pages"></div></div>
 </div>
 <div id="letter" class="overlay letter" hidden role="dialog" aria-modal="true" aria-labelledby="paper-title">
   <div class="env" id="env" aria-hidden="true"><div class="env-body"></div><div class="env-flap" id="env-flap"></div><div class="seal" id="seal"><i></i><i></i><svg viewBox="0 0 24 24"><use href="#heart"/></svg></div></div>
@@ -741,6 +744,7 @@ function flightCard(f, o) {
   var map = o.map ? tpl("map-" + f.key) : "";
   var pax = f.pax.map(function (p) {
     return "<li><b>" + esc(p.who) + "</b>" + (p.tkt ? copyBtn(p.tkt) : "") + (p.seat ? '<span class="seat">Seat ' + esc(p.seat) + "</span>" : "") +
+      (p.bp ? docBtn(p.bp, f.num + " boarding pass \u00b7 " + p.who, "Boarding pass") : "") +
       (p.doc ? docBtn(p.doc, f.num + " \u00b7 " + p.who, "Ticket") : "") + "</li>";
   }).join("");
   return '<article class="pass' + (o.cls || "") + '"' + (o.id ? ' id="f-' + f.key + '"' : "") + ">" +
@@ -822,7 +826,7 @@ function nextHTML(ev) {
   if (ev.k === "flight") {
     var f = ev.f;
     return '<section class="next"><p class="eyebrow">Next up</p><h3>' + esc(f.num) + " to " + esc(f.to_city) + '</h3><p class="when">' + esc(f.date) + ", " + f.dep + " from " + esc(f.frm_ap) + '</p><p class="cd num" data-cd="' + ev.t + '" data-pre="Takes off in "></p>' +
-      '<div class="acts">' + (f.ref ? copyBtn(f.ref) : "") + f.pax.map(function (p) { return p.doc ? docBtn(p.doc, f.num + " \u00b7 " + p.who, p.who + "\u2019s ticket") : ""; }).join("") + "</div></section>";
+      '<div class="acts">' + (f.ref ? copyBtn(f.ref) : "") + f.pax.map(function (p) { return p.bp ? docBtn(p.bp, f.num + " boarding pass \u00b7 " + p.who, p.who + "\u2019s boarding pass") : p.doc ? docBtn(p.doc, f.num + " \u00b7 " + p.who, p.who + "\u2019s ticket") : ""; }).join("") + "</div></section>";
   }
   if (ev.k === "boat") {
     var b = ev.b;
@@ -889,7 +893,7 @@ function renderToday() {
     hs = '<p class="hs-title">Welcome home.</p><p class="sub">' + D.days.length + " days in " + esc(D.title) + ", kept here for whenever you want them back.</p>";
   }
   $("#hero-state").innerHTML = hs;
-  var art = $("#hero-art"), moon = !preview && !!EGGS.moon && lockDate() === D.eggCfg.moonDate;
+  var art = $("#hero-art"), moon = !preview && !!EGGS.moon && (D.eggCfg.moonDates || []).indexOf(lockDate()) >= 0;
   if (art.dataset.kind !== (moon ? "moon" : "sun")) {
     art.dataset.kind = moon ? "moon" : "sun";
     art.innerHTML = moon ? '<button type="button" class="moon-btn" id="moon-btn" aria-label="' + esc(D.eggCfg.moonLabel) + '"></button>' : tpl("st-" + D.stickers.hero);
@@ -1055,6 +1059,13 @@ function initMotion() {
 function sect(id, on) { $("#" + id).hidden = !on; var li = $('[data-for="' + id + '"]'); if (li) li.hidden = !on; }
 function renderWallet() {
   var n = now(), nx = nextEvent();
+  sect("w-papers", (D.papers || []).length);
+  $("#wallet-papers").innerHTML = (D.papers || []).map(function (pp) {
+    return '<article class="pass' + (pp.until && lockDate() > pp.until ? " is-past" : "") + '"><header><span>' + esc(pp.kind) + "</span><b>" + esc(pp.title) + "</b><span>" + esc(pp.when) + "</span></header>" +
+      (pp.note ? '<div class="stub"><p class="boat-note">' + esc(pp.note) + "</p></div>" : "") +
+      (pp.ids.length || pp.doc ? '<ul class="pax">' + pp.ids.map(function (r) { return "<li><b>" + esc(r.a) + "</b>" + copyBtn(r.b) + "</li>"; }).join("") +
+        (pp.doc ? "<li>" + docBtn(pp.doc, pp.kind || pp.title, pp.docLabel) + "</li>" : "") + "</ul>" : "") + "</article>";
+  }).join("");
   sect("w-flights", Object.keys(D.flights).length); sect("w-boats", Object.keys(D.boats).length); sect("w-stays", Object.keys(D.hotels).length);
   $("#wallet-flights").innerHTML = Object.keys(D.flights).map(function (k) {
     var f = D.flights[k], past = Date.parse(f.arrUtc) < n;
@@ -1255,7 +1266,8 @@ function setZoom(z, cx, cy) {
 function showDoc(name, title) {
   if (!IMG) { try { IMG = JSON.parse($("#imgdata").textContent); } catch (e) { IMG = {}; } }
   if (!IMG[name]) { toast("That ticket image is missing from this page."); return; }
-  $("#doc-title").textContent = title; docImg.alt = title; docImg.src = IMG[name];
+  $("#doc-title").textContent = title;
+  docImg.innerHTML = [].concat(IMG[name]).map(function (src, i, all) { return '<img alt="' + esc(title + (all.length > 1 ? ", page " + (i + 1) : "")) + '" src="' + src + '">'; }).join("");
   $("#doc").hidden = false; lockScroll(true); setZoom(1); docScroll.scrollTop = 0;
 }
 $("#doc-in").addEventListener("click", function () { setZoom(zoom * 1.5); });

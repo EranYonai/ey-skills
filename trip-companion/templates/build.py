@@ -108,7 +108,7 @@ def load_trip(path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     known = {"TRIP", "TRAVELLERS", "PLACES", "FLIGHTS", "STAYS", "TRANSFERS", "CHAPTERS", "TODOS", "PACKING", "CONTACTS", "TAXI",
-             "PHRASES", "PHRASES_NOTE", "FX", "TIPS", "LETTERS", "SECRETS", "SEED_PATCHES"}
+             "PHRASES", "PHRASES_NOTE", "FX", "TIPS", "LETTERS", "SECRETS", "SEED_PATCHES", "PAPERS", "DOC_PAGES"}
     for name in dir(mod):
         if name.isupper() and name not in known:
             warn(f"{name} in the trip file is not something the build reads (typo?)")
@@ -221,7 +221,8 @@ def build_data(T, theme, docs):
         pax = []
         for p in f.get("pax", [dict(who=w) for w in people]):
             need(p["who"] in people, f"Flight {key}: passenger {p['who']!r} is not in TRAVELLERS")
-            pax.append(dict(who=p["who"], tkt=p.get("ticket", ""), seat=p.get("seat", ""), doc=doc(p.get("doc"), f"Flight {key}")))
+            pax.append(dict(who=p["who"], tkt=p.get("ticket", ""), seat=p.get("seat", ""), doc=doc(p.get("doc"), f"Flight {key}"),
+                            bp=doc(p.get("boarding_pass"), f"Flight {key} boarding pass")))
         flights[key] = dict(key=key, airline=f.get("airline", ""), num=f.get("num", key), frm=a.get("code", f["frm"]), to=b.get("code", f["to"]),
                             frm_city=a["name"], to_city=b["name"], frm_ap=f.get("frm_ap", a["name"]), to_ap=f.get("to_ap", b["name"]),
                             dep=f["dep"], arr=f["arr"], arr_note=(f"{diff:+d} day" + ("s" if abs(diff) > 1 else "")) if diff else "",
@@ -363,8 +364,10 @@ def build_data(T, theme, docs):
         md = day(S["moon"]["date"], "SECRETS.moon").isoformat()
         if not first <= md <= last:
             warn(f"SECRETS.moon: {md} is outside the trip; it will still work, but nobody may be looking that day")
-        eggs["moon"] = text_of("moon"); cfg.update(moonDate=md, wish=S["moon"].get("wish", "Make a wish."), moonLabel=S["moon"].get("label", "The full moon"))
-        sheet.append(("moon", f"Only on {label(md)} ({md}, destination calendar): the sticker in the top panel becomes a glowing moon. Tap it for the lantern night, then the letter", "Today, top panel"))
+        also = [day(a, "SECRETS.moon.also").isoformat() for a in S["moon"].get("also", [])]
+        eggs["moon"] = text_of("moon"); cfg.update(moonDates=[md] + also, wish=S["moon"].get("wish", "Make a wish."), moonLabel=S["moon"].get("label", "The full moon"))
+        when = f"Only on {label(md)} ({md}" + (", and again on " + ", ".join(label(a) for a in also) if also else "") + ", destination calendar)"
+        sheet.append(("moon", f"{when}: the sticker in the top panel becomes a glowing moon. Tap it for the lantern night, then the letter", "Today, top panel"))
     if on("code"):
         if fx and S["code"].get("value"):
             eggs["code"] = text_of("code"); cfg["code"] = scramble(str(S["code"]["value"]), "code")
@@ -410,6 +413,14 @@ def build_data(T, theme, docs):
         takeoffUtc=takeoff, first=dict(label=f0["date"], dep=f0["dep"], frm=f0["frm_ap"]) if f0 else None,
         confetti=(["#E8577E", "#F49AA8", "#E3B95A", "#C99A3A"] if romance else theme["confetti"] or ["#E3B95A", "#5CC4B8", "#E8577E", "#7FB2E8", "#F6B73C"]),
     )
+    papers = []
+    for i, pp in enumerate(g("PAPERS", [])):
+        need(pp.get("kind") or pp.get("title"), f"PAPERS[{i}] needs a kind or a title")
+        until = day(pp["until"], f"PAPERS[{i}]").isoformat() if pp.get("until") else ""
+        papers.append(dict(kind=pp.get("kind", ""), title=pp.get("title", ""), when=pp.get("when", ""), note=pp.get("note", ""), until=until,
+                           ids=[dict(a=a, b=b) for a, b in pp.get("ids", [])], doc=doc(pp.get("doc"), f"PAPERS[{i}]"),
+                           docLabel=pp.get("doc_label", "Show document")))
+    data["papers"] = papers
     for v in data["seedPatches"]:
         need(isinstance(v.get("v"), int) and v["v"] >= 2, "SEED_PATCHES: each patch needs v=2, 3, ... in order")
     return data, sheet, eggs
@@ -459,7 +470,7 @@ ticking a list item pops, copying a booking number sparkles, packing the last it
 and a sealed note cracks its wax seal the first time it is opened.
 
 Testing: open the built file locally with ?date=YYYY-MM-DD added to the address to pretend it is that day
-(for example ?date={data['eggCfg'].get('moonDate', data['days'][0]['iso'])}). This does not work inside the published page, where only the real date counts.
+(for example ?date={(data['eggCfg'].get('moonDates') or [data['days'][0]['iso']])[0]}). This does not work inside the published page, where only the real date counts.
 
 The words of secrets and sealed letters are scrambled in the page source so they do not show up in a casual
 look. That is obfuscation, not encryption: someone determined can read them.
@@ -467,8 +478,10 @@ look. That is obfuscation, not encryption: someone determined can read them.
 
 
 # ---------------------------------------------------------------- documents, maps, page
-def load_docs(folder, cache):
-    """Every PDF/JPG/PNG in docs/ -> {stem: data URI}. PDFs: page 1 at 130 dpi through pdftoppm."""
+def load_docs(folder, cache, pages=None):
+    """Every PDF/JPG/PNG in docs/ -> {stem: data URI, or a list of them for several pages}.
+    PDFs: page 1 at 130 dpi through pdftoppm, or the first N pages when DOC_PAGES asks for them."""
+    pages = {re.sub(r"\.pdf$", "", k, flags=re.I): v for k, v in (pages or {}).items()}
     out = {}
     if not folder.is_dir():
         return out
@@ -476,13 +489,20 @@ def load_docs(folder, cache):
         ext = p.suffix.lower()
         if ext == ".pdf":
             cache.mkdir(parents=True, exist_ok=True)
-            jpg = cache / (p.stem + ".jpg")
-            if not jpg.exists() or jpg.stat().st_mtime < p.stat().st_mtime:
+            n = pages.get(p.stem, 1)
+            n = 20 if n == "all" else max(1, int(n))
+            prefix = cache / f"{p.stem}.p{n}"
+            done = sorted(cache.glob(f"{p.stem}.p{n}-*.jpg"), key=lambda j: int(j.stem.rsplit("-", 1)[1]))
+            if not done or min(j.stat().st_mtime for j in done) < p.stat().st_mtime:
                 if not shutil.which("pdftoppm"):
-                    warn(f"pdftoppm is not installed, so {p.name} was skipped. Install poppler-utils, or save page 1 as a JPG in docs/")
+                    warn(f"pdftoppm is not installed, so {p.name} was skipped. Install poppler-utils, or save the page as a JPG in docs/")
                     continue
-                subprocess.run(["pdftoppm", "-r", "130", "-jpeg", "-f", "1", "-l", "1", "-singlefile", str(p), str(jpg.with_suffix(""))], check=True)
-            out[p.stem] = "data:image/jpeg;base64," + base64.b64encode(jpg.read_bytes()).decode()
+                for j in done:
+                    j.unlink()
+                subprocess.run(["pdftoppm", "-r", "130", "-jpeg", "-f", "1", "-l", str(n), str(p), str(prefix)], check=True)
+                done = sorted(cache.glob(f"{p.stem}.p{n}-*.jpg"), key=lambda j: int(j.stem.rsplit("-", 1)[1]))
+            uris = ["data:image/jpeg;base64," + base64.b64encode(j.read_bytes()).decode() for j in done]
+            out[p.stem] = uris[0] if len(uris) == 1 else uris
         elif ext in (".jpg", ".jpeg", ".png"):
             out[p.stem] = f"data:image/{'png' if ext == '.png' else 'jpeg'};base64," + base64.b64encode(p.read_bytes()).decode()
     return out
@@ -511,7 +531,7 @@ def build(trip_path, theme_name=None, out_dir=None, offline=False, local_gsap=No
     base = trip_path.parent
     cache = base / ".cache"
     theme = theme_info(theme_name or T.TRIP.get("theme", "silk"))
-    docs = load_docs(base / "docs", cache / "docs")
+    docs = load_docs(base / "docs", cache / "docs", getattr(T, "DOC_PAGES", {}))
     data, sheet, eggs = build_data(T, theme, docs)
     world = None if offline else geo.fetch(cache / "world-atlas")
     maps = draw_maps(T, data, world)
@@ -532,7 +552,8 @@ def build(trip_path, theme_name=None, out_dir=None, offline=False, local_gsap=No
         s = art.get(name, romance)
         templates += f'<template id="st-{name}">{s.replace(chr(34) + "sticker", chr(34) + "sticker tap", 1)}</template>'
 
-    used = {p["doc"] for f in data["flights"].values() for p in f["pax"]} | {h["doc"] for h in data["hotels"].values()} | {b["doc"] for b in data["boats"].values()}
+    used = {p["doc"] for f in data["flights"].values() for p in f["pax"]} | {h["doc"] for h in data["hotels"].values()} | {b["doc"] for b in data["boats"].values()} \
+        | {p["bp"] for f in data["flights"].values() for p in f["pax"]} | {pp["doc"] for pp in data["papers"]}
     imgs = {k: v for k, v in docs.items() if k in used}
     for k in sorted(set(docs) - used):
         warn(f"docs/{k} is not referenced by any flight, stay or transfer, so it is not embedded")

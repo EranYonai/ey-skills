@@ -75,6 +75,10 @@ switches zone at each departure. `code` overrides the big three-letter code show
 Required: `frm`, `to` (PLACES keys), `date`, `dep`, `arr`. Add `arr_date` when it lands on another day. `dur` is
 worked out from the two time zones unless given. `pax` defaults to every traveller with no ticket or seat.
 
+Each `pax` entry takes `who`, and optionally `ticket`, `seat`, `doc` (the ticket file) and `boarding_pass` (the
+boarding pass file, added after check-in). A boarding pass shows on the flight card next to the ticket, and on
+the Today "Next up" card in place of the ticket. See `references/during-the-trip.md`.
+
 ## STAYS
 
 ```python
@@ -149,6 +153,25 @@ TIPS = ["Paper goes in the bin, not the toilet."]
 - `TODOS`, `PACKING` and the picks are only the *starting* content of the shared lists. See
   `references/collaboration.md` before changing them after the travellers have opened the page.
 
+## PAPERS
+
+Anything the travellers may have to show that is not a ticket or a voucher: arrival or entry forms, visas,
+insurance, vaccination records. Each one is a card at the top of the Wallet.
+
+```python
+PAPERS = [
+    dict(kind="Insurance", title="Example Assist", when="Whole trip", note="Call the assistance line first.",
+         ids=[("Call", "+44 20 0000 0001"), ("Policy", "EXA-0000-0000")],
+         doc="travel-insurance.pdf", doc_label="Show certificate"),
+    dict(kind="Arrival form", title="EX 101", when="Sat 5 Jun", until="2027-06-05",
+         ids=[("Alex", "A1B2C3"), ("Sam", "D4E5F6")], doc="arrival-forms.pdf", doc_label="Show arrival forms"),
+]
+DOC_PAGES = {"travel-insurance.pdf": 2, "arrival-forms.pdf": "all"}
+```
+
+`kind` or `title` is required; the rest is optional. `ids` are label and value pairs, and each value copies on
+tap. After `until` (an ISO date) the card is greyed like a past flight.
+
 ## LETTERS and SECRETS
 
 ```python
@@ -164,8 +187,10 @@ Changes to the starting lists after launch. Format and rules: `references/collab
 
 ## Documents
 
-Put ticket and voucher files in `docs/` beside the trip file: PDF (page 1 is used), JPG or PNG. Refer to them by
-file name in `doc=` on a stay, a transfer, or a passenger of a flight. A file nobody refers to is not embedded,
+Put ticket and voucher files in `docs/` beside the trip file: PDF, JPG or PNG. Only page 1 of a PDF is used,
+unless `DOC_PAGES` names the file with a number of pages or `"all"` (up to 20). The pages are then shown one
+below the other. Use that for forms and certificates where the important part is on a later page. Refer to them by
+file name in `doc=` on a stay, a transfer, a paper, or a passenger of a flight (and `boarding_pass=`). A file nobody refers to is not embedded,
 and the build says so. Keep images modest (a phone screenshot is fine); everything is embedded in the one page,
 which must stay well under the Artifact size limit.
 
